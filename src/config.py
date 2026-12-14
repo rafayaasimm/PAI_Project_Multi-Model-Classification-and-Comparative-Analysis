@@ -22,4 +22,12 @@ DATASETS = {
         "sample_size": None,                # small dataset, use all rows
         "categorical_as_text": [],
     },
+    "android": {
+    "path": "data/drebin-215-dataset-5560malware-9476-benign.csv",
+    "target": "class",
+    "drop_cols": [],
+    "positive_label": "S",
+    "sample_size": None,
+    "categorical_as_text": [],
+},
 }
