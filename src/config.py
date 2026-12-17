@@ -30,4 +30,20 @@ DATASETS = {
     "sample_size": None,
     "categorical_as_text": [],
 },
+
+    # ---- Abdul Rafay (step S08) ---------------------------------------------
+    # File chosen: 02-14-2018.csv (Wednesday 14 Feb 2018) from CSE-CIC-IDS2018.
+    # Label counts in the full file (1,048,575 rows):
+    #   Benign          667,626  (63.7%)  -> class 0
+    #   FTP-BruteForce  193,360  (18.4%)  -> class 1 (attack)
+    #   SSH-Bruteforce  187,589  (17.9%)  -> class 1 (attack)
+    # Why this file: clear benign majority, only 2 attack types, normal size.
+    "ids2018": {
+        "path": "data/02-14-2018.csv",      # the ONE daily file we use
+        "target": "Label",                  # column that holds the answer
+        "drop_cols": ["Timestamp"],         # time would leak the attack schedule
+        "positive_label": None,             # None = 'Benign' -> 0, any attack -> 1
+        "sample_size": 100_000,             # stratified sample (KNN is slow on 1M rows)
+        "categorical_as_text": ["Protocol"],  # 0 / 6 / 17 are codes, not amounts
+    },
 }
