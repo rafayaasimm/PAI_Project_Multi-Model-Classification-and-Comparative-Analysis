@@ -27,7 +27,7 @@ from src.model_benchmark import ModelBenchmark
 FEATURES = {
     "phishing": ["google_index", "page_rank", "nb_hyperlinks", "length_url"],
     "android": [],   # Rameen: add 2-3 strong features
-    "ids2018": [],   # Rafay: add e.g. "Flow Duration" (log scale is automatic)
+    "ids2018": ["Flow Duration", "Tot Fwd Pkts", "Fwd Seg Size Min", "Flow Byts/s"],   # Rafay: log-scale boxplots by class
 }
 
 def run_one(name, cfg):
