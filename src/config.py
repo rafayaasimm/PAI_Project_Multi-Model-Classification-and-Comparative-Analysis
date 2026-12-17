@@ -22,6 +22,15 @@ DATASETS = {
         "sample_size": None,                # small dataset, use all rows
         "categorical_as_text": [],
     },
+    "android": {
+    "path": "data/drebin-215-dataset-5560malware-9476-benign.csv",
+    "target": "class",
+    "drop_cols": [],
+    "positive_label": "S",
+    "sample_size": None,
+    "categorical_as_text": [],
+},
+
     # ---- Abdul Rafay (step S08) ---------------------------------------------
     # File chosen: 02-14-2018.csv (Wednesday 14 Feb 2018) from CSE-CIC-IDS2018.
     # Label counts in the full file (1,048,575 rows):
