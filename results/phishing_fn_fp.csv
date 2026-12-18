@@ -1,0 +1,8 @@
+model,TN,FP,FN,TP
+RandomForest,1099,44,46,1063
+LogReg (scaled),1076,67,67,1042
+DecisionTree (depth=10),1073,70,69,1040
+DecisionTree (full),1068,75,76,1033
+KNN k=3,1090,53,94,1015
+KNN k=15,1089,54,106,1003
+LogReg (unscaled),928,215,216,893
