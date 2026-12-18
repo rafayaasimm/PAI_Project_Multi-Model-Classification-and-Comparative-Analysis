@@ -17,9 +17,8 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import (accuracy_score, precision_score, recall_score,
-                             f1_score, confusion_matrix)
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.metrics import (accuracy_score, precision_score, recall_score,f1_score, confusion_matrix)
 
 from src.config import RANDOM_STATE
 
@@ -47,7 +46,7 @@ class ModelBenchmark:
             "RandomForest": (RandomForestClassifier(n_estimators=200, n_jobs=-1,random_state=RANDOM_STATE), False),
             # Optional bonus (step S22):
             # "SVC": (SVC(), True),
-            # "GradientBoosting": (GradientBoostingClassifier(random_state=RANDOM_STATE), False),
+            "GradientBoosting": (GradientBoostingClassifier(random_state=RANDOM_STATE), False),
         }
         self.results = []        # one dict per model
         self.conf_matrices = {}  # name -> 2x2 array (test set)

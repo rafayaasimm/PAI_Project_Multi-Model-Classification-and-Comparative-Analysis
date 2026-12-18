@@ -1,5 +1,6 @@
 model,TN,FP,FN,TP
 RandomForest,1099,44,46,1063
+GradientBoosting,1076,67,54,1055
 LogReg (scaled),1076,67,67,1042
 DecisionTree (depth=10),1073,70,69,1040
 DecisionTree (full),1068,75,76,1033
