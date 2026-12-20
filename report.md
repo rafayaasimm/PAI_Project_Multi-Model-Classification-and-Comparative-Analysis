@@ -72,7 +72,7 @@ Big files are first reduced with a **stratified sample** (IDS2018: 100,000 rows)
 - **Split:** 80% train / 20% test with `train_test_split(..., stratify=y, random_state=42)`. Stratify keeps the class ratio the same in train and test; the fixed `random_state` gives every model and every member the same split.
 - **Number columns:** missing values are filled with the **median** (the features are skewed with huge outliers, so the median is safer than the mean), then scaled with `StandardScaler` for the scaled version.
 - **Text columns:** missing values are filled with the most common value, then one-hot encoded (`handle_unknown="ignore"`, so a category seen only in test does not crash the model).
-- Two versions of X are made: **unscaled** for Decision Tree and Random Forest (splits do not depend on scale) and **scaled** for Logistic Regression and KNN (distance and gradient based).
+- Two versions of X are made: **unscaled** for Decision Tree, Random Forest and Gradient Boosting (splits do not depend on scale) and **scaled** for Logistic Regression and KNN (distance and gradient based).
 
 ### 2.4 How data leakage was avoided
 
@@ -235,9 +235,10 @@ From `results/ids2018.csv`:
 | Model | Train acc | Test acc | Precision | Recall | F1 | Overfit gap |
 |---|---|---|---|---|---|---|
 | KNN k=3 | 0.9999 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | -0.0001 |
+| RandomForest | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 |
 | DecisionTree (depth=10) | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 |
 | DecisionTree (full) | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 |
-| RandomForest | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 |
+| GradientBoosting | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 |
 | KNN k=15 | 0.9997 | 0.9999 | 0.9989 | 1.0000 | 0.9995 | -0.0002 |
 | LogReg (scaled) | 0.9998 | 0.9998 | 0.9984 | 1.0000 | 0.9992 | 0.0001 |
 | LogReg (unscaled) | 0.9990 | 0.9992 | 0.9967 | 0.9973 | 0.9970 | -0.0002 |
@@ -257,7 +258,7 @@ Recall was already 100%, so balancing had nothing to fix: LogReg caught no extra
 
 ### 5.5 Required questions
 
-1. **Best model overall?** Random Forest, both Decision Trees and KNN k=3 tie with a perfect 1.0 on every test metric. Ranking by recall or F1 instead of accuracy does not change the top group; it only separates the LogReg models at the bottom (unscaled LogReg has the lowest recall, 0.9973, and F1, 0.9970).
+1. **Best model overall?** Random Forest, Gradient Boosting, both Decision Trees and KNN k=3 tie with a perfect 1.0 on every test metric. Ranking by recall or F1 instead of accuracy does not change the top group; it only separates the LogReg models at the bottom (unscaled LogReg has the lowest recall, 0.9973, and F1, 0.9970).
 2. **Under- or overfitting?** Neither. Every overfit gap is between -0.0002 and +0.0001; even the full Decision Tree does not overfit, because the classes are so easy to separate that a perfect tree also generalises.
 3. **Effect of data characteristics:**
    - **Scaling:** the features range from 0 to about 10^8. Unscaled LogReg did not converge in 1,000 iterations and was the weakest model; scaling fixed it (F1 0.9970 → 0.9992). Trees and Random Forest do not need scaling because they split one feature at a time.
@@ -267,7 +268,7 @@ Recall was already 100%, so balancing had nothing to fix: LogReg caught no extra
 
 ### 5.6 Confusion matrix discussion
 
-The best models (Random Forest, both Decision Trees, KNN k=3) made **no mistakes** on the 13,820 test flows: 1,828 attacks caught (TP), 11,992 benign flows passed (TN), 0 false negatives, 0 false positives.
+The best models (Random Forest, Gradient Boosting, both Decision Trees, KNN k=3) made **no mistakes** on the 13,820 test flows: 1,828 attacks caught (TP), 11,992 benign flows passed (TN), 0 false negatives, 0 false positives.
 
 In a SOC, a **false negative** (an attack marked benign) is the worst mistake, because an intruder gets in unnoticed. A **false positive** (benign traffic flagged as an attack) only costs an analyst some time. The weakest model, unscaled LogReg, made 5 false negatives and about 6 false positives; scaling it removed all its false negatives.
 
