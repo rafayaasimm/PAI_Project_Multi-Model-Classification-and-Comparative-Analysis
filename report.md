@@ -115,6 +115,11 @@ Plots (saved in `figures/phishing/`):
 5. `dist_nb_hyperlinks.png`: the distribution of the number of hyperlinks also differs clearly between the classes.
 6. `dist_length_url.png` and `length_url_outliers.png`: `length_url` has a long right tail, and phishing URLs are longer on average (median 55 vs 41).
 
+![Phishing class balance](figures/phishing/class_balance.png)
+
+![Phishing correlation heatmap](figures/phishing/correlation_heatmap.png)
+
+
 ### 3.3 Preprocessing choices and why
 
 | Step | Choice | Reason |
@@ -143,6 +148,9 @@ All models were trained on the same split. Precision, recall and F1 are for the 
 | LogReg (unscaled) | 0.8193 | 0.8086 | 0.8060 | 0.8052 | 0.8056 | 0.0107 |
 
 *(GradientBoosting is the optional fifth model.)*
+![Phishing model comparison](figures/phishing/model_comparison.png)
+
+![Phishing train vs test accuracy](figures/phishing/train_vs_test.png)
 
 ### 3.5 Required questions
 
@@ -176,6 +184,8 @@ The test set has 1,109 phishing URLs and 1,143 legitimate ones.
 RandomForest lets the fewest phishing links through: **46 False Negatives** (about 4.1% of all phishing URLs), with 44 False Positives (about 3.8% of legitimate sites blocked). The two errors are almost equal for this model. The worst model, Logistic Regression (unscaled), lets 216 phishing links through (about 19.5%). KNN raises few false alarms (53 and 54) but misses more phishing (94 and 106 FN), so it is more cautious about flagging a URL; for a security filter this is the wrong trade-off.
 
 **Feature importance vs coefficients.** The top Random Forest importances are `google_index` (0.1924), `page_rank` (0.1107), `nb_hyperlinks` (0.0877) and `web_traffic` (0.0768). The largest scaled Logistic Regression coefficients are `longest_words_raw` (+3.113), `page_rank` (−1.632), `google_index` (+1.566) and `phish_hints` (+1.546). Both models agree on five features among their top 10: `google_index`, `page_rank`, `nb_hyperlinks`, `nb_www` and `phish_hints`, so these are the most reliable indicators. The rankings differ elsewhere because Random Forest captures non-linear effects and feature interactions, whereas Logistic Regression only weights each feature linearly. Importances are always positive and give no direction, whereas the sign of a coefficient shows whether a feature pushes towards phishing (+) or legitimate (−). The negative `page_rank` coefficient matches the boxplot: phishing sites have lower page rank.
+
+![Phishing confusion matrices](figures/phishing/confusion_matrices.png)
 
 ## 4. Dataset: Android Malware
 
@@ -214,6 +224,11 @@ Removing duplicates made the imbalance stronger, from about 37/63 to about 24/76
 - **Flags per app** (`figures/android/flags_per_app.png`): the malware histogram peaks at roughly 25 to 38 flags, benign apps at roughly 40 to 55 with a longer tail. In our cleaned data malware sets fewer flags per app, the opposite of the common assumption. We think the remaining malware may be simpler apps that rarely use Binder/Service features, but we did not test this.
 - **Correlation heatmap** (`figures/android/correlation_heatmap.png`): top features most correlated with the malware label.
 
+![Android class balance](figures/android/class_balance.png)
+
+![Android correlation heatmap](figures/android/correlation_heatmap.png)
+
+
 ### 4.3 Preprocessing choices and why
 
 - **Text column:** the `?` column was converted with `pd.to_numeric(errors="coerce")`; NaNs are filled by the median imputer (fit on train only).
@@ -235,6 +250,10 @@ Removing duplicates made the imbalance stronger, from about 37/63 to about 24/76
 | KNN k=15 | 0.9592 | 0.9560 | 0.9545 | 0.8547 | 0.9018 | 0.0032 |
 | DecisionTree (depth=10) | 0.9709 | 0.9498 | 0.8883 | 0.9012 | 0.8947 | 0.0211 |
 | DecisionTree (full) | 0.9998 | 0.9422 | 0.8693 | 0.8895 | 0.8793 | 0.0576 |
+
+![Android model comparison](figures/android/model_comparison.png)
+
+![Android train vs test accuracy](figures/android/train_vs_test.png)
 
 **Extra: Decision Tree depth vs accuracy** (`figures/android/depth_vs_accuracy.png`)
 
@@ -279,6 +298,8 @@ A False Negative is a malware app that passes as safe; a False Positive is a ben
 | KNN k=15 | 50 | 14 |
 | GradientBoosting | 37 | 9 |
 
+![Android confusion matrices](figures/android/confusion_matrices.png)
+
 LogReg (scaled) misses the fewest malware apps (28). RandomForest misses 31 but blocks only 6 benign apps against 16 for LogReg, the best balance for an app store. KNN k=15 misses the most (50). LogReg (unscaled) and KNN k=3 have identical confusion matrices: different models that happened to make the same errors.
 
 ## 5. Dataset: Network Intrusion CSE-CIC-IDS2018
@@ -312,6 +333,13 @@ Plots (in `figures/ids2018/`):
 - `dist_Flow_Byts_s.png`: benign traffic has extreme outliers (up to about 10^8 bytes/s) while attack flows sit in a narrow band, which is why we impute with the median and scale.
 - `rf_feature_importance.png`: the top features are `Fwd Seg Size Min`, `Fwd Header Len`, `Fwd Act Data Pkts` and `Dst Port`.
 
+![IDS2018 class balance](figures/ids2018/class_balance.png)
+
+![IDS2018 correlation heatmap](figures/ids2018/correlation_heatmap.png)
+
+![IDS2018 Random Forest feature importance](figures/ids2018/rf_feature_importance.png)
+
+
 **Is `Dst Port` giving the answer away?** Every attack flow uses port 21 (FTP) or 22 (SSH), and only 41 benign flows do. But a Random Forest trained **without** `Dst Port` still reached F1 = 0.9997, so the high scores are not only a port leak: brute-force flows look different from normal traffic in many features.
 
 ### 5.3 Preprocessing choices and why
@@ -339,6 +367,11 @@ From `results/ids2018.csv`:
 | LogReg (scaled) | 0.9998 | 0.9998 | 0.9984 | 1.0000 | 0.9992 | 0.0001 |
 | LogReg (unscaled) | 0.9991 | 0.9993 | 0.9978 | 0.9973 | 0.9975 | -0.0003 |
 
+
+![IDS2018 model comparison](figures/ids2018/model_comparison.png)
+
+![IDS2018 train vs test accuracy](figures/ids2018/train_vs_test.png)
+
 **The accuracy trap.** A "lazy" model that always answers Benign scores **86.8% accuracy but 0% recall**: it catches no attack. This is why we judge models by recall and F1 on the attack class, not by accuracy.
 
 **class_weight="balanced"** (`balanced_ids2018.py`, `results/ids2018_balanced.csv`): mistakes on the rare class get a bigger weight, so the model should stop ignoring attacks.
@@ -365,6 +398,8 @@ Recall was already 100%, so balancing had nothing to fix: LogReg caught no extra
 ### 5.6 Confusion matrix discussion
 
 The best models (Random Forest, Gradient Boosting, both Decision Trees, KNN k=3) made **no mistakes** on the 13,820 test flows: 1,828 attacks caught (TP), 11,992 benign flows passed (TN), 0 false negatives, 0 false positives.
+
+![IDS2018 confusion matrices](figures/ids2018/confusion_matrices.png)
 
 In a SOC, a **false negative** (an attack marked benign) is the worst mistake, because an intruder gets in unnoticed. A **false positive** (benign traffic flagged as an attack) only costs an analyst some time. The weakest model, unscaled LogReg, made 5 false negatives and 4 false positives; scaling it removed all its false negatives.
 
