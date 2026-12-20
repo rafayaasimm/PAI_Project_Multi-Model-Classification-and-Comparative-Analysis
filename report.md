@@ -179,11 +179,106 @@ RandomForest lets the fewest phishing links through: **46 False Negatives** (abo
 ## 4. Dataset: Android Malware  *(Rameen)*
 
 ### 4.1 Problem
+
+The scenario is app-store pre-screening. Given the permissions and API calls an Android app requests (215 binary flags), the classifier decides whether the app is malware. The target column is `class`: `S` (malware) is mapped to 1 and `B` (benign) to 0.
+
+A False Negative (malware marked safe) ends up on users' phones, so recall on the malware class matters most. A False Positive (a benign app blocked) only upsets a developer, but precision should not collapse either.
+
+| | Apps | Malware | Benign |
+|---|---|---|---|
+| Original data | 15,036 | 5,560 (36.98%) | 9,476 (63.02%) |
+| After cleaning | 7,261 | 1,721 (23.7%) | 5,540 (76.3%) |
+
+Removing duplicates made the imbalance stronger, from about 37/63 to about 24/76, because malware had a larger share of the 7,775 duplicate rows.
+
 ### 4.2 EDA findings
+
+- **Missing values / duplicates:** no NaN and no infinite values in the raw file. 7,775 duplicate rows were found. One column (`TelephonyManager.getSimCountryIso`) was read as text because of `?` values. No constant columns.
+- **Class balance** (`figures/android/class_balance.png`): shows the imbalance after cleaning.
+- **Top-10 flags by class** (`figures/android/top10_flags_by_class.png`): every one of the top-10 flags is more common in benign apps than in malware.
+
+| Flag | Benign | Malware |
+|---|---|---|
+| transact | 68.3% | 8.9% |
+| onServiceConnected | 69.8% | 12.3% |
+| bindService | 69.3% | 12.0% |
+| android.os.Binder | 74.0% | 16.7% |
+| ServiceConnection | 69.6% | 12.4% |
+| attachInterface | 65.7% | 8.9% |
+| Ljava.lang.Class.getCanonicalName | 52.3% | 4.4% |
+| android.content.pm.Signature | 52.8% | 8.8% |
+| Landroid.content.Context.registerReceiver | 69.4% | 25.8% |
+| Landroid.content.Context.unregisterReceiver | 60.1% | 17.5% |
+
+- **Flags per app** (`figures/android/flags_per_app.png`): the malware histogram peaks at roughly 25 to 38 flags, benign apps at roughly 40 to 55 with a longer tail. In our cleaned data malware sets fewer flags per app, the opposite of the common assumption. We think the remaining malware may be simpler apps that rarely use Binder/Service features, but we did not test this.
+- **Correlation heatmap** (`figures/android/correlation_heatmap.png`): top features most correlated with the malware label.
+
 ### 4.3 Preprocessing choices and why
+
+- **Text column:** the `?` column was converted with `pd.to_numeric(errors="coerce")`; NaNs are filled by the median imputer (fit on train only).
+- **Duplicates:** 7,775 duplicate rows were dropped before the split, so the same app cannot appear in both train and test (data leakage).
+- **Constant columns:** none found.
+- **Encoding:** not needed, all features and the target are 0/1.
+- **Scaling:** StandardScaler only for Logistic Regression (scaled) and KNN. Trees split one feature at a time, so scaling cannot change them.
+- **Split:** stratified 80/20, `random_state=42`. Train 5,808 rows, test 1,453 rows (344 malware, 1,109 benign).
+
 ### 4.4 Results
+
+| Model | Train acc | Test acc | Precision | Recall | F1 | Overfit gap |
+|---|---|---|---|---|---|---|
+| RandomForest | 0.9998 | 0.9745 | 0.9812 | 0.9099 | 0.9442 | 0.0253 |
+| LogReg (scaled) | 0.9797 | 0.9697 | 0.9518 | 0.9186 | 0.9349 | 0.0100 |
+| GradientBoosting | 0.9721 | 0.9683 | 0.9715 | 0.8924 | 0.9303 | 0.0038 |
+| LogReg (unscaled) | 0.9764 | 0.9663 | 0.9511 | 0.9041 | 0.9270 | 0.0101 |
+| KNN k=3 | 0.9819 | 0.9663 | 0.9511 | 0.9041 | 0.9270 | 0.0156 |
+| KNN k=15 | 0.9592 | 0.9560 | 0.9545 | 0.8547 | 0.9018 | 0.0032 |
+| DecisionTree (depth=10) | 0.9709 | 0.9498 | 0.8883 | 0.9012 | 0.8947 | 0.0211 |
+| DecisionTree (full) | 0.9998 | 0.9422 | 0.8693 | 0.8895 | 0.8793 | 0.0576 |
+
+**Extra: Decision Tree depth vs accuracy** (`figures/android/depth_vs_accuracy.png`)
+
+| max_depth | Train | Test |
+|---|---|---|
+| 2 | 0.8688 | 0.8624 |
+| 4 | 0.9131 | 0.9064 |
+| 6 | 0.9356 | 0.9339 |
+| 8 | 0.9580 | 0.9394 |
+| 10 | 0.9709 | 0.9498 |
+| 15 | 0.9914 | 0.9477 |
+| 20 | 0.9988 | 0.9422 |
+| None | 0.9998 | 0.9422 |
+
+**Extra: KNN (k=3) distance metric, unscaled 0/1 data**
+
+| Metric | Recall | F1 |
+|---|---|---|
+| Euclidean | 0.9186 | 0.9335 |
+| Hamming | 0.9244 | 0.9381 |
+
+(These unscaled runs are not comparable to the scaled KNN k=3 row above.)
+
 ### 4.5 Required questions
+
+1. **Best model overall?** RandomForest is best by test accuracy (0.9745) and F1 (0.9442). By recall, LogReg (scaled) wins (0.9186 vs 0.9099), so the winner changes with the metric.
+2. **Underfitting / overfitting?** DecisionTree (full) overfits most: train 0.9998 vs test 0.9422, gap 0.0576. In the depth sweep, test accuracy peaks at depth 10 (0.9498) then falls to 0.9422 while train keeps rising. Depths 2 and 4 are low on both (0.86, 0.91), which is underfitting. GradientBoosting has the smallest gap (0.0038); KNN k=15 also has a small gap (0.0032) but the lowest recall (0.8547).
+3. **Effect of data characteristics?** Scaling mattered little (LogReg F1 0.9349 scaled vs 0.9270 unscaled) because every feature is already 0 or 1. Hamming and Euclidean KNN differed by about 2 malware apps in recall; our explanation is that on 0/1 data both distances rank neighbours almost identically, but we did not test this. The imbalance (about 24% malware) means accuracy looks better than recall, so we report recall and F1.
+
 ### 4.6 Confusion matrix discussion
+
+A False Negative is a malware app that passes as safe; a False Positive is a benign app that gets blocked. Test set: 344 malware, 1,109 benign.
+
+| Model | FN (malware missed) | FP (benign blocked) |
+|---|---|---|
+| LogReg (scaled) | 28 | 16 |
+| RandomForest | 31 | 6 |
+| LogReg (unscaled) | 33 | 16 |
+| KNN k=3 | 33 | 16 |
+| DecisionTree (depth=10) | 34 | 39 |
+| DecisionTree (full) | 38 | 46 |
+| KNN k=15 | 50 | 14 |
+| GradientBoosting | 37 | 9 |
+
+LogReg (scaled) misses the fewest malware apps (28). RandomForest misses 31 but blocks only 6 benign apps against 16 for LogReg, the best balance for an app store. KNN k=15 misses the most (50). LogReg (unscaled) and KNN k=3 have identical confusion matrices: different models that happened to make the same errors.
 
 ## 5. Dataset: Network Intrusion CSE-CIC-IDS2018  *(Rafay)*
 
