@@ -1,6 +1,7 @@
-numpy>=1.24
-pandas>=2.0
-matplotlib>=3.7
-seaborn>=0.13
-scikit-learn>=1.2
-jupyter
+# Exact versions the final results were produced with (Python 3.15.2), from pip freeze.
+numpy==2.5.4
+pandas==3.1.1
+matplotlib==3.11.2
+seaborn==0.13.2
+scikit-learn==1.9.1
+ipykernel==7.4.0

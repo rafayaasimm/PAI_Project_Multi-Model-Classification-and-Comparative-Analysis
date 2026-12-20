@@ -1,5 +1,5 @@
 model,Phishing F1,Android F1,IDS2018 F1
-LogReg (unscaled),0.8056,0.927,0.9975
+LogReg (unscaled),0.8056,0.927,0.997
 LogReg (scaled),0.9396,0.9349,0.9992
 KNN k=3,0.9325,0.927,1.0
 KNN k=15,0.9261,0.9018,0.9995

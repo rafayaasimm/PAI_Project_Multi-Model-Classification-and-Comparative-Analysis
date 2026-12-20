@@ -294,9 +294,9 @@ A False Negative is a malware app that passes as safe; a False Positive is a ben
 | LogReg (unscaled) | 33 | 16 |
 | KNN k=3 | 33 | 16 |
 | DecisionTree (depth=10) | 34 | 39 |
+| GradientBoosting | 37 | 9 |
 | DecisionTree (full) | 38 | 46 |
 | KNN k=15 | 50 | 14 |
-| GradientBoosting | 37 | 9 |
 
 ![Android confusion matrices](figures/android/confusion_matrices.png)
 
@@ -365,7 +365,7 @@ From `results/ids2018.csv`:
 | GradientBoosting | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 |
 | KNN k=15 | 0.9997 | 0.9999 | 0.9989 | 1.0000 | 0.9995 | -0.0002 |
 | LogReg (scaled) | 0.9998 | 0.9998 | 0.9984 | 1.0000 | 0.9992 | 0.0001 |
-| LogReg (unscaled) | 0.9991 | 0.9993 | 0.9978 | 0.9973 | 0.9975 | -0.0003 |
+| LogReg (unscaled) | 0.9990 | 0.9992 | 0.9967 | 0.9973 | 0.9970 | -0.0002 |
 
 
 ![IDS2018 model comparison](figures/ids2018/model_comparison.png)
@@ -387,10 +387,10 @@ Recall was already 100%, so balancing had nothing to fix: LogReg caught no extra
 
 ### 5.5 Required questions
 
-1. **Best model overall?** Random Forest, Gradient Boosting, both Decision Trees and KNN k=3 tie with a perfect 1.0 on every test metric. Ranking by recall or F1 instead of accuracy does not change the top group; it only separates the LogReg models at the bottom (unscaled LogReg has the lowest recall, 0.9973, and F1, 0.9975).
-2. **Under- or overfitting?** Neither. Every overfit gap is between -0.0003 and +0.0001; even the full Decision Tree does not overfit, because the classes are so easy to separate that a perfect tree also generalises.
+1. **Best model overall?** Random Forest, Gradient Boosting, both Decision Trees and KNN k=3 tie with a perfect 1.0 on every test metric. Ranking by recall or F1 instead of accuracy does not change the top group; it only separates the LogReg models at the bottom (unscaled LogReg has the lowest recall, 0.9973, and F1, 0.9970).
+2. **Under- or overfitting?** Neither. Every overfit gap is between -0.0002 and +0.0001; even the full Decision Tree does not overfit, because the classes are so easy to separate that a perfect tree also generalises.
 3. **Effect of data characteristics:**
-   - **Scaling:** the features range from 0 to about 10^8. Unscaled LogReg did not converge in 1,000 iterations and was the weakest model; scaling fixed it (F1 0.9975 → 0.9992). Trees and Random Forest do not need scaling because they split one feature at a time.
+   - **Scaling:** the features range from 0 to about 10^8. Unscaled LogReg did not converge in 1,000 iterations and was the weakest model; scaling fixed it (F1 0.9970 → 0.9992). Trees and Random Forest do not need scaling because they split one feature at a time.
    - **Imbalance:** after cleaning only 13.2% of flows are attacks. It did not hurt here because attacks are very distinct, but it makes accuracy misleading (86.8% for the lazy model).
    - **Duplicates / noise:** the many repeated brute-force flows would have put the same rows in train and test; dropping them gives honest scores.
    - **Number of features / redundancy:** 70 features after encoding, with 73 near-duplicate pairs (correlation above 0.99). This matters more for KNN and LogReg than for trees, but with such clear classes all models still did very well.
@@ -401,7 +401,7 @@ The best models (Random Forest, Gradient Boosting, both Decision Trees, KNN k=3)
 
 ![IDS2018 confusion matrices](figures/ids2018/confusion_matrices.png)
 
-In a SOC, a **false negative** (an attack marked benign) is the worst mistake, because an intruder gets in unnoticed. A **false positive** (benign traffic flagged as an attack) only costs an analyst some time. The weakest model, unscaled LogReg, made 5 false negatives and 4 false positives; scaling it removed all its false negatives.
+In a SOC, a **false negative** (an attack marked benign) is the worst mistake, because an intruder gets in unnoticed. A **false positive** (benign traffic flagged as an attack) only costs an analyst some time. The weakest model, unscaled LogReg, made 5 false negatives and 6 false positives; scaling it removed all its false negatives.
 
 **Limitation:** one day with two brute-force attacks is an easy problem. Perfect scores here do not mean the model would catch other attack types (DoS, botnets, infiltration) on other days.
 
@@ -415,7 +415,7 @@ directly comparable.
 
 | Model | Phishing F1 | Android F1 | IDS2018 F1 |
 |---|---|---|---|
-| LogReg (unscaled) | 0.8056 | 0.9270 | 0.9975 |
+| LogReg (unscaled) | 0.8056 | 0.9270 | 0.9970 |
 | LogReg (scaled) | 0.9396 | 0.9349 | 0.9992 |
 | KNN k=3 | 0.9325 | 0.9270 | 1.0000 |
 | KNN k=15 | 0.9261 | 0.9018 | 0.9995 |
@@ -428,7 +428,7 @@ directly comparable.
 
 | Model | Phishing | Android | IDS2018 |
 |---|---|---|---|
-| LogReg (unscaled) | 0.0107 | 0.0101 | -0.0003 |
+| LogReg (unscaled) | 0.0107 | 0.0101 | -0.0002 |
 | LogReg (scaled) | 0.0085 | 0.0100 | 0.0001 |
 | KNN k=3 | 0.0335 | 0.0156 | -0.0001 |
 | KNN k=15 | 0.0072 | 0.0032 | -0.0002 |
@@ -460,7 +460,7 @@ Scaling mattered most on Phishing, where scaled Logistic Regression gained
 also raised a ConvergenceWarning, because the features range from 0/1
 flags to large counts. On Android the gain was only 0.008, which is
 consistent with all 215 features already being binary. On IDS2018 the gain
-was 0.002, because the unscaled model was already almost perfect (0.9975),
+was 0.002, because the unscaled model was already almost perfect (0.9970),
 so there was little room left to improve. This differs from our initial
 expectation that IDS2018 would benefit most. Tree-based models were run on
 unscaled data because their splits do not depend on feature scale, and KNN
@@ -489,11 +489,12 @@ Android was the hardest. Its best F1 (0.9442) is lower than Phishing's
 0.9223), even though Phishing contains the single worst model. Removing
 duplicates cut the data from 15,036 to 7,261 apps and lowered the malware
 share from 36.98% to 23.7%, so the task became both smaller and more
-imbalanced. Malware recall never exceeded 0.9186.
+imbalanced. Among the eight main models, malware recall never exceeded 0.9186.
 
 ### 6.7 A caution on IDS2018
 
-Five models score a perfect or near-perfect F1 on IDS2018. We do not read
+Five models score a perfect F1 on IDS2018, and the other three score 0.997 or
+higher. We do not read
 this as the models being flawless; the chosen day is easy to separate. A
 Decision Tree of depth 3 trained on a single feature, Fwd Seg Size Min,
 already reaches a test F1 of 0.9846, and adding Dst Port raises it to
