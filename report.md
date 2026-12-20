@@ -2,20 +2,21 @@
 
 **Course:** Programming for AI · **Team:** Faryal Fatima, Rameen Ajmal, Abdul Rafay
 
-> Each member fills their own sections (see the team guide). Faryal merges and writes 1, 6 and 7 (step S27).
-> Use numbers from `results/<dataset>.csv` and figures from `figures/<dataset>/`.
+## Summary
 
-## 1. Introduction  *(Faryal)*
+We compared Logistic Regression, KNN, Decision Tree, Random Forest and Gradient Boosting (eight configurations) on three security datasets using one leak-free pipeline and one fixed split. Random Forest was the best or joint-best model on every dataset (test F1 0.9594 on Phishing, 0.9442 on Android, 1.0000 on IDS2018), although on Android scaled Logistic Regression has the higher malware recall (0.9186 vs 0.9099). Feature scaling changed Logistic Regression F1 by +0.134 on Phishing but by less than 0.01 on the other two datasets. The unrestricted Decision Tree overfitted most (train/test accuracy gap of 0.0671 on Phishing), and Android was the hardest dataset. The near-perfect IDS2018 scores reflect an easily separable capture day rather than flawless models.
+
+## 1. Introduction
 
 Machine-learning classifiers are widely used in cybersecurity to triage threats automatically, but no single algorithm performs best on every kind of data. The goal of this project is to design, implement and evaluate a modular, object-oriented classification pipeline in Python, and to compare how different learning paradigms behave on three security problems: web phishing detection, Android malware detection and network intrusion detection.
 
 **Datasets.**
 
-| Dataset | Task | Size | Key challenge |
+| Dataset | Task | Size (original → after cleaning) | Key challenge |
 |---|---|---|---|
-| **Web Phishing** | Phishing vs legitimate URL | 11,430 URLs, 87 features, balanced | False Negatives vs False Positives |
-| **Android Malware** (Drebin) | Malware vs benign app | 15,036 apps, 215 binary features, about 37% malware | High dimensionality, overfitting |
-| **Network Intrusion** (CSE-CIC-IDS2018) | Benign vs attack traffic | 100,000 sampled flows, imbalanced | Class imbalance, skewed features |
+| **Web Phishing** | Phishing vs legitimate URL | 11,430 URLs, 87 features → 11,256 rows, 81 features; balanced (50/50) | False Negatives vs False Positives |
+| **Android Malware** (Drebin) | Malware vs benign app | 15,036 apps, 215 binary features (36.98% malware) → 7,261 apps (23.7% malware) after removing duplicates | High dimensionality, overfitting |
+| **Network Intrusion** (CSE-CIC-IDS2018, file 02-14-2018) | Benign vs attack traffic (FTP and SSH brute force) | 100,000 sampled flows (63.7% benign) → 69,097 flows (86.8% benign) after removing duplicates; almost all remaining attacks are SSH brute force | Class imbalance, skewed flow features |
 
 **Models.** Four model families were compared, each from a different learning paradigm, plus one optional model:
 
@@ -25,7 +26,7 @@ Machine-learning classifiers are widely used in cybersecurity to triage threats 
 - **Random Forest:** bagging ensemble of trees.
 - **Gradient Boosting:** optional fifth model.
 
-This gives eight configurations per dataset. All of them are trained on the same stratified 80/20 train/test split (`random_state=42`). Each is evaluated on both the training and the test set using accuracy, precision, recall, F1-score and a confusion matrix, so that overfitting can be measured.
+This gives eight configurations per dataset. All of them are trained on the same stratified 80/20 train/test split (`random_state=42`). Each model is scored on the test set with accuracy, precision, recall, F1-score and a confusion matrix, and training accuracy and F1 are also recorded so that overfitting can be measured as the gap between training and test accuracy.
 
 **Code structure.** The same code runs on all three datasets; only a configuration entry changes. Three classes share the work: `DataSetManager` loads, cleans, splits and preprocesses the data without leakage, `ModelBenchmark` trains and scores all models in one workflow, and `Visualizer` produces and saves all plots. `main.py` ties them together, and a demonstration notebook (`demo.ipynb`) walks through the pipeline step by step.
 
@@ -35,16 +36,16 @@ This gives eight configurations per dataset. All of them are trained on the same
 - **Rameen Ajmal:** the Android malware dataset, the `Visualizer` class and the demonstration notebook.
 - **Abdul Rafay:** the IDS2018 dataset, the `DataSetManager` class and the leakage-free preprocessing rules.
 
-**Report structure.** Section 2 describes the pipeline and how data leakage was avoided. Sections 3 to 5 present one dataset each, with exploratory findings, preprocessing choices, results and answers to three common questions: which model is best, which models over- or underfit, and how data characteristics affected each model family. Section 6 compares the results across the three datasets, and Section 7 concludes.
+**Report structure.** Section 2 describes the pipeline and how data leakage was avoided. Sections 3 to 5 present one dataset each, with exploratory findings, preprocessing choices, results and answers to the three required questions: which model is best, which models over- or underfit, and how data characteristics affected each model family. Section 6 compares the results across the three datasets, and Section 7 concludes.
 
-## 2. Method  *(Rafay)*
+## 2. Method
 
 ### 2.1 Pipeline
 
 `main.py` runs the same steps for every dataset, using three classes:
 
 1. **DataSetManager** (`src/dataset_manager.py`): loads the CSV, prints a health check, cleans the data, splits it and preprocesses it.
-2. **ModelBenchmark** (`src/model_benchmark.py`): trains 7 models on the same split and scores them on train and test.
+2. **ModelBenchmark** (`src/model_benchmark.py`): trains 8 models on the same split and scores them on train and test.
 3. **Visualizer** (`src/visualizer.py`): saves the EDA and result plots to `figures/<dataset>/`.
 
 Every DataSetManager method returns `self`, so one line runs the whole data part:
@@ -88,7 +89,7 @@ We also dropped `Timestamp` in IDS2018: the attacks were run at known times of t
 
 For every model we report train and test accuracy, and precision, recall and F1 for the **dangerous class (label 1)**, plus a confusion matrix. `overfit_gap = train_acc - test_acc`. On imbalanced data accuracy can be misleading (see 5.4), so recall and F1 on the dangerous class are the main measures.
 
-## 3. Dataset: Web Phishing Detection  *(Faryal)*
+## 3. Dataset: Web Phishing Detection
 
 ### 3.1 Problem
 
@@ -176,7 +177,7 @@ RandomForest lets the fewest phishing links through: **46 False Negatives** (abo
 
 **Feature importance vs coefficients.** The top Random Forest importances are `google_index` (0.1924), `page_rank` (0.1107), `nb_hyperlinks` (0.0877) and `web_traffic` (0.0768). The largest scaled Logistic Regression coefficients are `longest_words_raw` (+3.113), `page_rank` (−1.632), `google_index` (+1.566) and `phish_hints` (+1.546). Both models agree on five features among their top 10: `google_index`, `page_rank`, `nb_hyperlinks`, `nb_www` and `phish_hints`, so these are the most reliable indicators. The rankings differ elsewhere because Random Forest captures non-linear effects and feature interactions, whereas Logistic Regression only weights each feature linearly. Importances are always positive and give no direction, whereas the sign of a coefficient shows whether a feature pushes towards phishing (+) or legitimate (−). The negative `page_rank` coefficient matches the boxplot: phishing sites have lower page rank.
 
-## 4. Dataset: Android Malware  *(Rameen)*
+## 4. Dataset: Android Malware
 
 ### 4.1 Problem
 
@@ -280,7 +281,7 @@ A False Negative is a malware app that passes as safe; a False Positive is a ben
 
 LogReg (scaled) misses the fewest malware apps (28). RandomForest misses 31 but blocks only 6 benign apps against 16 for LogReg, the best balance for an app store. KNN k=15 misses the most (50). LogReg (unscaled) and KNN k=3 have identical confusion matrices: different models that happened to make the same errors.
 
-## 5. Dataset: Network Intrusion CSE-CIC-IDS2018  *(Rafay)*
+## 5. Dataset: Network Intrusion CSE-CIC-IDS2018
 
 ### 5.1 Problem
 
@@ -336,7 +337,7 @@ From `results/ids2018.csv`:
 | GradientBoosting | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 |
 | KNN k=15 | 0.9997 | 0.9999 | 0.9989 | 1.0000 | 0.9995 | -0.0002 |
 | LogReg (scaled) | 0.9998 | 0.9998 | 0.9984 | 1.0000 | 0.9992 | 0.0001 |
-| LogReg (unscaled) | 0.9990 | 0.9992 | 0.9967 | 0.9973 | 0.9970 | -0.0002 |
+| LogReg (unscaled) | 0.9991 | 0.9993 | 0.9978 | 0.9973 | 0.9975 | -0.0003 |
 
 **The accuracy trap.** A "lazy" model that always answers Benign scores **86.8% accuracy but 0% recall**: it catches no attack. This is why we judge models by recall and F1 on the attack class, not by accuracy.
 
@@ -353,10 +354,10 @@ Recall was already 100%, so balancing had nothing to fix: LogReg caught no extra
 
 ### 5.5 Required questions
 
-1. **Best model overall?** Random Forest, Gradient Boosting, both Decision Trees and KNN k=3 tie with a perfect 1.0 on every test metric. Ranking by recall or F1 instead of accuracy does not change the top group; it only separates the LogReg models at the bottom (unscaled LogReg has the lowest recall, 0.9973, and F1, 0.9970).
-2. **Under- or overfitting?** Neither. Every overfit gap is between -0.0002 and +0.0001; even the full Decision Tree does not overfit, because the classes are so easy to separate that a perfect tree also generalises.
+1. **Best model overall?** Random Forest, Gradient Boosting, both Decision Trees and KNN k=3 tie with a perfect 1.0 on every test metric. Ranking by recall or F1 instead of accuracy does not change the top group; it only separates the LogReg models at the bottom (unscaled LogReg has the lowest recall, 0.9973, and F1, 0.9975).
+2. **Under- or overfitting?** Neither. Every overfit gap is between -0.0003 and +0.0001; even the full Decision Tree does not overfit, because the classes are so easy to separate that a perfect tree also generalises.
 3. **Effect of data characteristics:**
-   - **Scaling:** the features range from 0 to about 10^8. Unscaled LogReg did not converge in 1,000 iterations and was the weakest model; scaling fixed it (F1 0.9970 → 0.9992). Trees and Random Forest do not need scaling because they split one feature at a time.
+   - **Scaling:** the features range from 0 to about 10^8. Unscaled LogReg did not converge in 1,000 iterations and was the weakest model; scaling fixed it (F1 0.9975 → 0.9992). Trees and Random Forest do not need scaling because they split one feature at a time.
    - **Imbalance:** after cleaning only 13.2% of flows are attacks. It did not hurt here because attacks are very distinct, but it makes accuracy misleading (86.8% for the lazy model).
    - **Duplicates / noise:** the many repeated brute-force flows would have put the same rows in train and test; dropping them gives honest scores.
    - **Number of features / redundancy:** 70 features after encoding, with 73 near-duplicate pairs (correlation above 0.99). This matters more for KNN and LogReg than for trees, but with such clear classes all models still did very well.
@@ -365,23 +366,123 @@ Recall was already 100%, so balancing had nothing to fix: LogReg caught no extra
 
 The best models (Random Forest, Gradient Boosting, both Decision Trees, KNN k=3) made **no mistakes** on the 13,820 test flows: 1,828 attacks caught (TP), 11,992 benign flows passed (TN), 0 false negatives, 0 false positives.
 
-In a SOC, a **false negative** (an attack marked benign) is the worst mistake, because an intruder gets in unnoticed. A **false positive** (benign traffic flagged as an attack) only costs an analyst some time. The weakest model, unscaled LogReg, made 5 false negatives and about 6 false positives; scaling it removed all its false negatives.
+In a SOC, a **false negative** (an attack marked benign) is the worst mistake, because an intruder gets in unnoticed. A **false positive** (benign traffic flagged as an attack) only costs an analyst some time. The weakest model, unscaled LogReg, made 5 false negatives and 4 false positives; scaling it removed all its false negatives.
 
 **Limitation:** one day with two brute-force attacks is an easy problem. Perfect scores here do not mean the model would catch other attack types (DoS, botnets, infiltration) on other days.
 
-## 6. Cross-dataset comparison  *(Faryal, input from all)*
+## 6. Cross-dataset comparison
+
+All three datasets were evaluated with the same stratified 80/20 split
+(`random_state=42`) and the same eight models, so the scores below are
+directly comparable.
+
+### 6.1 Test F1 per model and dataset
 
 | Model | Phishing F1 | Android F1 | IDS2018 F1 |
 |---|---|---|---|
-| LogReg (unscaled) | | | |
-| LogReg (scaled) | | | |
-| KNN k=3 | | | |
-| KNN k=15 | | | |
-| DecisionTree (full) | | | |
-| DecisionTree (depth=10) | | | |
-| RandomForest | | | |
+| LogReg (unscaled) | 0.8056 | 0.9270 | 0.9975 |
+| LogReg (scaled) | 0.9396 | 0.9349 | 0.9992 |
+| KNN k=3 | 0.9325 | 0.9270 | 1.0000 |
+| KNN k=15 | 0.9261 | 0.9018 | 0.9995 |
+| DecisionTree (full) | 0.9319 | 0.8793 | 1.0000 |
+| DecisionTree (depth=10) | 0.9374 | 0.8947 | 1.0000 |
+| RandomForest | 0.9594 | 0.9442 | 1.0000 |
+| GradientBoosting | 0.9458 | 0.9303 | 1.0000 |
 
-- Does the same model win everywhere? Where did scaling help most / least?
-- Where did the full tree overfit most? Which dataset was hardest and why?
+### 6.2 Overfit gap (train accuracy minus test accuracy)
 
-## 7. Conclusion  *(Faryal)*
+| Model | Phishing | Android | IDS2018 |
+|---|---|---|---|
+| LogReg (unscaled) | 0.0107 | 0.0101 | -0.0003 |
+| LogReg (scaled) | 0.0085 | 0.0100 | 0.0001 |
+| KNN k=3 | 0.0335 | 0.0156 | -0.0001 |
+| KNN k=15 | 0.0072 | 0.0032 | -0.0002 |
+| DecisionTree (full) | 0.0671 | 0.0576 | 0.0000 |
+| DecisionTree (depth=10) | 0.0423 | 0.0211 | 0.0000 |
+| RandomForest | 0.0400 | 0.0253 | 0.0000 |
+| GradientBoosting | 0.0182 | 0.0038 | 0.0000 |
+
+### 6.3 Does the same model win everywhere?
+
+Random Forest has the highest test F1 on Phishing (0.9594) and Android
+(0.9442), and on IDS2018 it ties for first place at 1.0000 with KNN k=3,
+both Decision Trees and Gradient Boosting. It is therefore the best or
+joint-best model on every dataset, with a mean F1 of 0.9679 across the
+three datasets.
+
+The winner does change when the metric changes. On Android, Random Forest
+leads on accuracy (0.9745) and precision (0.9812), but scaled Logistic
+Regression has the higher recall on malware (0.9186 vs 0.9099). For an
+app-store filter, where a missed malware app (False Negative) is the costly
+error, recall is the more relevant metric, so the "best" model depends on
+the operating priority. On Phishing, Random Forest also leads in recall
+(0.9585).
+
+### 6.4 Effect of feature scaling
+
+Scaling mattered most on Phishing, where scaled Logistic Regression gained
+0.134 F1 over the unscaled version (0.8056 to 0.9396). The unscaled model
+also raised a ConvergenceWarning, because the features range from 0/1
+flags to large counts. On Android the gain was only 0.008, which is
+consistent with all 215 features already being binary. On IDS2018 the gain
+was 0.002, because the unscaled model was already almost perfect (0.9975),
+so there was little room left to improve. This differs from our initial
+expectation that IDS2018 would benefit most. Tree-based models were run on
+unscaled data because their splits do not depend on feature scale, and KNN
+was always run on scaled data, so we did not measure the effect of scaling
+on KNN.
+
+### 6.5 Overfitting and underfitting
+
+The full Decision Tree overfits most: train accuracy is about 1.00 while its
+gap is 0.0671 on Phishing and 0.0576 on Android. Limiting the depth to 10
+shrinks the gap (0.0423 and 0.0211). Random Forest also reaches near-perfect
+train accuracy, but its test F1 is higher than that of the single tree
+(by 0.0275 on Phishing and 0.0649 on Android) and its gap is smaller than
+that of the full tree, which matches the variance reduction expected from
+bagging. A small gap alone does not mean a good model: KNN k=15 has the
+smallest gaps among the flexible models (0.0072 and 0.0032), but it loses
+recall compared with k=3 (0.9044 vs 0.9152 on Phishing, 0.8547 vs 0.9041
+on Android). The clearest case of underfitting is unscaled Logistic
+Regression on Phishing, where train (0.8193) and test (0.8086) accuracy are
+both low. On IDS2018 no model shows a gap.
+
+### 6.6 Which dataset was hardest?
+
+Android was the hardest. Its best F1 (0.9442) is lower than Phishing's
+(0.9594), and its mean F1 over the eight models is also lower (0.9174 vs
+0.9223), even though Phishing contains the single worst model. Removing
+duplicates cut the data from 15,036 to 7,261 apps and lowered the malware
+share from 36.98% to 23.7%, so the task became both smaller and more
+imbalanced. Malware recall never exceeded 0.9186.
+
+### 6.7 A caution on IDS2018
+
+Five models score a perfect or near-perfect F1 on IDS2018. We do not read
+this as the models being flawless; the chosen day is easy to separate. A
+Decision Tree of depth 3 trained on a single feature, Fwd Seg Size Min,
+already reaches a test F1 of 0.9846, and adding Dst Port raises it to
+0.9975. The learned rule is simple: flows with Fwd Seg Size Min above 30
+and a destination port of at most 22 (FTP and SSH) are labelled as attacks.
+The Random Forest importance (Fwd Seg Size Min 0.164, Fwd Header Len 0.107,
+Fwd Act Data Pkts 0.099, Dst Port 0.093) is spread over several features
+mainly because many flow-size features are strongly correlated.
+
+Two limitations follow. First, Fwd Seg Size Min depends on the sending machine's network stack rather than on the attack itself, so the models may partly learn which host sent the traffic. This is an interpretation that we did not test. Second, the file contains two attack types, but removing duplicates reduced FTP brute force from 18,516 to 43 flows in the sample (Section 5.2), so the task is effectively SSH brute force versus benign traffic and the rule above is in practice mostly a port-22 rule. Exact duplicates were removed before the split, but brute-force flows are repetitive, so very similar flows can still appear in both train and test. A harder capture day (for example DoS or infiltration traffic) would separate the models more.
+
+## 7. Conclusion
+
+We compared Logistic Regression, KNN, Decision Tree, Random Forest and
+Gradient Boosting on three security datasets using one leak-free pipeline.
+Random Forest was the best or joint-best model on all three, but the ranking
+depends on the metric: on Android, scaled Logistic Regression catches more
+malware. Feature scaling was essential for Logistic Regression on Phishing
+and almost irrelevant on the binary Android features. An unrestricted
+Decision Tree overfits, and limiting its depth or using a Random Forest
+reduces the gap. On imbalanced or easily separable data, accuracy alone is
+misleading, so recall and F1 on the dangerous class should be reported
+next to it. Limitations: one day of IDS2018 traffic, effectively one attack
+type after duplicate removal, a single fixed split instead of
+cross-validation, and default hyperparameters apart from the depth and k
+comparisons. Future work could add cross-validation, tune hyperparameters,
+and test a harder IDS2018 day.
