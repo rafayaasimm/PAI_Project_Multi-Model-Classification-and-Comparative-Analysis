@@ -1,0 +1,5 @@
+model,accuracy,precision,recall,f1,missed_attacks_FN,false_alarms_FP
+LogReg (scaled),0.9998,0.9984,1.0,0.9992,0,3
+"LogReg (scaled, balanced)",0.9993,0.9951,1.0,0.9975,0,9
+RandomForest,1.0,1.0,1.0,1.0,0,0
+RandomForest (balanced),1.0,1.0,1.0,1.0,0,0
