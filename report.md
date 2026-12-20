@@ -7,7 +7,35 @@
 
 ## 1. Introduction  *(Faryal)*
 
-- Goal of the project, the three security datasets, the four model families, how the work was split.
+Machine-learning classifiers are widely used in cybersecurity to triage threats automatically, but no single algorithm performs best on every kind of data. The goal of this project is to design, implement and evaluate a modular, object-oriented classification pipeline in Python, and to compare how different learning paradigms behave on three security problems: web phishing detection, Android malware detection and network intrusion detection.
+
+**Datasets.**
+
+| Dataset | Task | Size | Key challenge |
+|---|---|---|---|
+| **Web Phishing** | Phishing vs legitimate URL | 11,430 URLs, 87 features, balanced | False Negatives vs False Positives |
+| **Android Malware** (Drebin) | Malware vs benign app | 15,036 apps, 215 binary features, about 37% malware | High dimensionality, overfitting |
+| **Network Intrusion** (CSE-CIC-IDS2018) | Benign vs attack traffic | 100,000 sampled flows, imbalanced | Class imbalance, skewed features |
+
+**Models.** Four model families were compared, each from a different learning paradigm, plus one optional model:
+
+- **Logistic Regression:** linear baseline, with and without scaling.
+- **K-Nearest Neighbors:** distance-based, with k = 3 and k = 15.
+- **Decision Tree:** rule-based, with unlimited depth and with depth 10.
+- **Random Forest:** bagging ensemble of trees.
+- **Gradient Boosting:** optional fifth model.
+
+This gives eight configurations per dataset. All of them are trained on the same stratified 80/20 train/test split (`random_state=42`). Each is evaluated on both the training and the test set using accuracy, precision, recall, F1-score and a confusion matrix, so that overfitting can be measured.
+
+**Code structure.** The same code runs on all three datasets; only a configuration entry changes. Three classes share the work: `DataSetManager` loads, cleans, splits and preprocesses the data without leakage, `ModelBenchmark` trains and scores all models in one workflow, and `Visualizer` produces and saves all plots. `main.py` ties them together, and a demonstration notebook (`demo.ipynb`) walks through the pipeline step by step.
+
+**Team split.** Each member owned one dataset end to end (exploratory analysis, preprocessing, all models, results and report section) plus one shared component:
+
+- **Faryal Fatima:** the phishing dataset, the `ModelBenchmark` class, `main.py` and the merging of this report.
+- **Rameen Ajmal:** the Android malware dataset, the `Visualizer` class and the demonstration notebook.
+- **Abdul Rafay:** the IDS2018 dataset, the `DataSetManager` class and the leakage-free preprocessing rules.
+
+**Report structure.** Section 2 describes the pipeline and how data leakage was avoided. Sections 3 to 5 present one dataset each, with exploratory findings, preprocessing choices, results and answers to three common questions: which model is best, which models over- or underfit, and how data characteristics affected each model family. Section 6 compares the results across the three datasets, and Section 7 concludes.
 
 ## 2. Method  *(Rafay)*
 
