@@ -3,6 +3,10 @@
 Owner: Rameen Ajmal (step S11).
 Pattern for every method: new figure -> draw -> title -> self._save(name).
 """
+# CALLED FROM: main.py
+#   STEP 3 (EDA, before the models):  class_balance, correlation_heatmap, feature_by_class
+#   STEP 6 (after the models):        confusion_matrices, model_comparison, train_vs_test, feature_importance
+# Every plot is saved by _save() into figures/<dataset>/ (e.g. figures/ids2018/)
 import os
 
 import numpy as np
@@ -27,6 +31,7 @@ class Visualizer:
         plt.close("all")
 
     # ------------------------------------------------------------------ EDA
+    # main.py STEP 3 -> class_balance.png (how many benign vs attack)
     def class_balance(self, y, title="Class distribution (1 = dangerous class)"):
         """Bar chart of the number of samples in each class."""
         plt.figure(figsize=(5, 4))
@@ -37,6 +42,7 @@ class Visualizer:
         plt.title(title)
         self._save("class_balance")
 
+    # main.py STEP 3 -> correlation_heatmap.png (top 20 features linked to the label)
     def correlation_heatmap(self, df, target_col, top_n=20):
         """Heatmap of the top_n numeric features most correlated with the 0/1 target column."""
         corr = df.corr(numeric_only=True)
@@ -47,6 +53,7 @@ class Visualizer:
         plt.title(f"Top {top_n} features correlated with the target")
         self._save("correlation_heatmap")
 
+    # main.py STEP 3 -> dist_<feature>.png (one boxplot per feature in FEATURES)
     def feature_by_class(self, df, feature, target_col, log=False):
         """Distribution of one feature split by class (boxplot)."""
         plt.figure(figsize=(6, 4))
@@ -57,6 +64,7 @@ class Visualizer:
         self._save(f"dist_{feature}".replace("/", "_").replace(" ", "_"))
 
     # --------------------------------------------------------------- models
+    # main.py STEP 6 -> confusion_matrices.png (uses ModelBenchmark.conf_matrices)
     def confusion_matrices(self, conf_matrices):
         """Grid of confusion matrices, one subplot per model."""
         n = len(conf_matrices)
@@ -73,6 +81,7 @@ class Visualizer:
             ax.axis("off")
         self._save("confusion_matrices")
 
+    # main.py STEP 6 -> model_comparison.png (uses ModelBenchmark.summary())
     def model_comparison(self, summary_df):
         """Grouped bar chart of test accuracy, precision, recall and F1 per model."""
         summary_df.set_index("model")[["test_acc", "precision", "recall", "f1"]].plot.bar(figsize=(11, 5))
@@ -82,6 +91,7 @@ class Visualizer:
         plt.title("Model comparison (test set)")
         self._save("model_comparison")
 
+    # main.py STEP 6 -> train_vs_test.png (overfitting check)
     def train_vs_test(self, summary_df):
         """Train vs test accuracy per model: a big gap means overfitting."""
         summary_df.set_index("model")[["train_acc", "test_acc"]].plot.bar(figsize=(11, 5))
@@ -90,9 +100,10 @@ class Visualizer:
         plt.title("Train vs test accuracy")
         self._save("train_vs_test")
 
+    # main.py STEP 6 -> rf_feature_importance.png (the trained RandomForest)
     def feature_importance(self, model, feature_names, top_n=15):
         """Horizontal bar chart of the top_n Random Forest feature importances."""
         imp = pd.Series(model.feature_importances_, index=feature_names)
         imp.sort_values().tail(top_n).plot.barh(figsize=(7, 6))
         plt.title(f"Top {top_n} features (Random Forest)")
-        self._save("rf_feature_importance")
+        self._save("rf_feature_importance")

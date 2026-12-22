@@ -1,4 +1,7 @@
 """Checks how easily IDS2018 attacks can be separated using one or two features."""
+# FLOW: NOT called by main.py. Run on its own (report section 6.7).
+#   1. data -> src/dataset_manager.py (same steps as main.py STEP 2)
+#   2. a tiny depth-3 tree on 1 or 2 features -> prints test F1 and the tree rules
 from sklearn.metrics import f1_score
 from sklearn.tree import DecisionTreeClassifier, export_text
 
@@ -20,4 +23,4 @@ if __name__ == "__main__":
         tree.fit(dm.X_train[:, idx], dm.y_train)
         score = f1_score(dm.y_test, tree.predict(dm.X_test[:, idx]))
         print(features, "test F1 =", round(score, 4))
-        print(export_text(tree, feature_names=features))
+        print(export_text(tree, feature_names=features))

@@ -1,4 +1,7 @@
 """Builds the cross-dataset F1 table (report section 6) from results/*.csv."""
+# FLOW: NOT called by main.py. Run AFTER main.py has made results/phishing.csv,
+# results/android.csv and results/ids2018.csv -> prints the report section 6 tables
+# -> saves results/cross_dataset_f1.csv
 import pandas as pd
 
 DATASETS = {"phishing": "Phishing F1", "android": "Android F1", "ids2018": "IDS2018 F1"}
@@ -34,4 +37,4 @@ if __name__ == "__main__":
     print("### Test F1\n" + to_markdown(f1))
     print("\n### Overfit gap (train_acc - test_acc)\n" + to_markdown(gap))
 
-    f1.to_csv("results/cross_dataset_f1.csv")
+    f1.to_csv("results/cross_dataset_f1.csv")

@@ -5,6 +5,10 @@
 # Saves the table to results/ids2018_balanced.csv
 # Run from the project root:  python balanced_ids2018.py
 
+# FLOW: NOT called by main.py. Run on its own AFTER main.py.
+#   1. data   -> src/dataset_manager.py (same load/clean/split/preprocess as main.py STEP 2)
+#   2. lazy "always Benign" model -> shows the accuracy trap
+#   3. LogReg + RandomForest, normal vs class_weight="balanced" -> results/ids2018_balanced.csv
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier

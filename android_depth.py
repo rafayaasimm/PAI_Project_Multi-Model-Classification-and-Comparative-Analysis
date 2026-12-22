@@ -1,4 +1,6 @@
 # android_depth.py  (S19) - depth vs accuracy aur Hamming KNN
+# FLOW: NOT called by main.py. Run on its own (Rameen, Android).
+#   data -> src/dataset_manager.py -> tree depth sweep (figures/android/depth_vs_accuracy.png) + Hamming KNN
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -39,4 +41,4 @@ for metric in ["euclidean", "hamming"]:
     knn.fit(dm.X_train, dm.y_train)
     pred = knn.predict(dm.X_test)
     print(metric, "recall:", round(recall_score(dm.y_test, pred), 4),
-          "f1:", round(f1_score(dm.y_test, pred), 4))
+          "f1:", round(f1_score(dm.y_test, pred), 4))

@@ -6,6 +6,12 @@
 # the models, plus 0/1 labels (1 = the dangerous class).
 # Owner: Abdul Rafay (step S09).
 
+# CALLED FROM: main.py STEP 2 ->
+#   DataSetManager(name, cfg).load().inspect().clean().split().preprocess()
+# ORDER OF WORK IN THIS FILE:
+#   load() -> _stratified_sample() -> inspect() -> clean() -> split() -> _binary_target()
+#   -> preprocess() -> _make_transformer()
+# NEXT: main.py gives this object (dm) to ModelBenchmark.run(dm) in src/model_benchmark.py
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
@@ -51,6 +57,7 @@ class DataSetManager:
         self.feature_names = None
 
     # ------------------------------------------------------------------ 1. load
+    # STEP 2a (main.py) - read the CSV; IDS2018 is 1M rows, so keep a 100k stratified sample
     def load(self):
         """Read the CSV file. If sample_size is set, keep a stratified sample of that many rows."""
         self.df = pd.read_csv(self.cfg["path"], low_memory=False)
@@ -61,6 +68,7 @@ class DataSetManager:
         # Big file? Keep only sample_size rows (IDS2018 has 1 million rows)
         sample_size = self.cfg.get("sample_size")
         if sample_size is not None and len(self.df) > sample_size:
+            # -> goes to _stratified_sample() just below
             self.df = self._stratified_sample(sample_size)
         return self
 
@@ -77,6 +85,7 @@ class DataSetManager:
         return sample.reset_index(drop=True)
 
     # --------------------------------------------------------------- 2. inspect
+    # STEP 2b - only prints; changes nothing. Shows WHY cleaning is needed
     def inspect(self):
         """Print a quick health check: size, missing values, infinities, duplicates, class balance."""
         df = self.df
@@ -96,6 +105,7 @@ class DataSetManager:
         return self
 
     # ----------------------------------------------------------------- 3. clean
+    # STEP 2c - the 7 cleaning steps (report section 2.2). Next: split()
     def clean(self):
         """Fix the data problems. Each step does nothing if the dataset does not have that problem."""
         df = self.df
@@ -143,6 +153,7 @@ class DataSetManager:
         return self
 
     # ---------------------------------------------------------------- 0/1 target
+    # Helper used by _stratified_sample(), split() and main.py: label -> 0/1
     def _binary_target(self, df):
         """Turn the label column into 0/1. 1 = the dangerous class (attack / phishing / malware)."""
         labels = df[self.cfg["target"]].astype(str).str.strip()
@@ -153,6 +164,7 @@ class DataSetManager:
         return (labels == positive).astype(int)
 
     # ----------------------------------------------------------------- 4. split
+    # STEP 2d - split BEFORE any fitting (leakage rule 2). Next: preprocess()
     def split(self):
         """Split into 80% train / 20% test, keeping the class ratio the same in both (stratify)."""
         y = self._binary_target(self.df)                      # answers (0/1)
@@ -163,6 +175,7 @@ class DataSetManager:
         return self
 
     # ------------------------------------------------------------ 5. preprocess
+    # Helper for preprocess(): builds the fill / scale / one-hot steps
     def _make_transformer(self, number_cols, text_cols, scale):
         """Build the steps for each kind of column.
 
@@ -184,6 +197,9 @@ class DataSetManager:
             ("text", Pipeline(text_steps), text_cols),
         ])
 
+    # STEP 2e - last data step. Uses _make_transformer() above.
+    # fit_transform on TRAIN, transform on TEST = no leakage (leakage rule 3).
+    # After this, main.py sends dm to ModelBenchmark.run(dm) in src/model_benchmark.py
     def preprocess(self):
         """Learn the fill values / encoder / scaler from TRAIN only, then apply them to train and test.
 

@@ -1,4 +1,6 @@
 # android_eda.py  (S18) - Android ke do extra EDA plots
+# FLOW: NOT called by main.py. Run on its own (Rameen, Android).
+#   data -> src/dataset_manager.py load() + clean() -> 2 plots in figures/android/
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -35,4 +37,4 @@ plt.tight_layout()
 plt.savefig("figures/android/flags_per_app.png", dpi=150)
 plt.close("all")
 
-print(top10[[0, 1]])
+print(top10[[0, 1]])

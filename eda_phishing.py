@@ -1,4 +1,6 @@
 """S16: Phishing EDA numbers and two extra plots. Run from the project root."""
+# FLOW: NOT called by main.py. Run on its own (Faryal, phishing).
+#   reads the CSV directly, prints EDA numbers, plots with src/visualizer.py -> figures/phishing/
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
@@ -44,4 +46,4 @@ sns.boxplot(data=df, x="y", y="length_url")
 plt.yscale("log")
 plt.title("length_url by class (log scale)")
 viz._save("length_url_outliers")
-print("\nplots saved in figures/phishing/")
+print("\nplots saved in figures/phishing/")

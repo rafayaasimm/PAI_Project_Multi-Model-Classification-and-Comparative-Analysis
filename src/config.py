@@ -9,9 +9,12 @@
 #   Abdul Rafay   -> "ids2018"  (step S08)
 
 
+# USED BY: src/dataset_manager.py (sample + split) and src/model_benchmark.py (trees)
 RANDOM_STATE = 42   # never change: all models and members must use the same split
 TEST_SIZE = 0.2     # 80% train / 20% test
 
+# USED BY: main.py (loops over these names) and DataSetManager in src/dataset_manager.py
+# (it reads path, target, drop_cols, positive_label, sample_size, categorical_as_text)
 DATASETS = {
     # ---- Faryal Fatima (step S06) -------------------------------------------
     "phishing": {

@@ -6,6 +6,10 @@
 # log-scale feature boxplots (FEATURES["ids2018"]).
 # Run from the project root:  python eda_ids2018.py
 
+# FLOW: NOT called by main.py. Run on its own.
+#   1. data -> src/dataset_manager.py: load() (before cleaning) then clean() (after cleaning)
+#   2. bar chart -> figures/ids2018/attack_types.png
+#   3. Dst Port table (printed)
 import pandas as pd
 import matplotlib
 matplotlib.use("Agg")            # save files without opening windows

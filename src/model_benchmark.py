@@ -5,14 +5,10 @@
 # matrix). Produces the summary table saved to results/<dataset>.csv.
 # Owner: Faryal Fatima (step S10).
 
-
-# src/model_benchmark.py
-# ModelBenchmark class: holds the classifiers (Logistic Regression, KNN,
-# Decision Tree, Random Forest and their variants), trains them all on the SAME
-# split, and scores train + test (accuracy, precision, recall, F1, confusion
-# matrix). Produces the summary table saved to results/<dataset>.csv.
-# Owner: Faryal Fatima (step S10).
-
+# CALLED FROM: main.py STEP 4 -> bench = ModelBenchmark().run(dm)
+# dm comes from src/dataset_manager.py (X_train, X_test, X_train_scaled, X_test_scaled, y_train, y_test)
+# ORDER OF WORK IN THIS FILE: __init__() (make models) -> run() (train + score) -> summary() (table)
+# NEXT: main.py saves summary() to results/<dataset>.csv and draws plots with src/visualizer.py
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
@@ -31,6 +27,7 @@ class ModelBenchmark:
     trees get unscaled data because scaling cannot change their splits.
     """
 
+    # STEP 4a - the 8 models. True = gets SCALED data (LogReg scaled, KNN), False = unscaled (trees)
     def __init__(self):
         """Create the model dictionary and empty containers for the results."""
         self.models ={
@@ -53,6 +50,7 @@ class ModelBenchmark:
         self.fitted = {}         # name -> trained model
 
     @staticmethod
+    # Helper used by run(): the 4 scores for class 1 (attack)
     def _scores(y_true, y_pred):
         """Accuracy, precision, recall and F1 for the dangerous class (label 1)."""
         return {
@@ -62,6 +60,8 @@ class ModelBenchmark:
             "f1": f1_score(y_true, y_pred, zero_division=0),
         }
 
+    # STEP 4b - for every model: pick scaled/unscaled data -> fit on TRAIN -> predict train + test
+    # -> score both -> save confusion matrix (used by Visualizer.confusion_matrices)
     def run(self, dm):
         """Train every model on dm's data and record train + test scores."""
         for name, (model, scaled) in self.models.items():
@@ -86,8 +86,9 @@ class ModelBenchmark:
             self.fitted[name] = model
         return self
 
+    # STEP 5 (main.py) - results table, saved by main.py as results/<dataset>.csv
     def summary(self):
         """Comparison table, best test F1 first. overfit_gap = train_acc - test_acc."""
         df = pd.DataFrame(self.results)
         df["overfit_gap"] = df["train_acc"] - df["test_acc"]
-        return df.sort_values("f1", ascending=False).round(4).reset_index(drop=True)
+        return df.sort_values("f1", ascending=False).round(4).reset_index(drop=True)

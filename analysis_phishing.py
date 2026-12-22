@@ -1,4 +1,7 @@
 """S17: Phishing FN vs FP analysis and RF importance vs LogReg coefficients."""
+# FLOW: NOT called by main.py. Run on its own (Faryal, phishing).
+#   data -> src/dataset_manager.py, models -> src/model_benchmark.py,
+#   then FN vs FP table (results/phishing_fn_fp.csv) + figures/phishing/logreg_coefficients.png
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -39,4 +42,4 @@ plt.title("Top 10 LogReg (scaled) coefficients")
 plt.xlabel("coefficient (positive = pushes towards phishing)")
 plt.tight_layout()
 plt.savefig("figures/phishing/logreg_coefficients.png", dpi=150)
-plt.close()
+plt.close()
